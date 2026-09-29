@@ -1,4 +1,4 @@
-local cdw_relay_dir = vim.fn.expand("~/Projects/cdw/cdw-relay.nvim")
+local cdw_relay_dir = vim.fn.expand("~/Projects/mine/cdw/cdw-relay.nvim")
 
 local function dir_exists(path)
     local stat = vim.uv.fs_stat(path)

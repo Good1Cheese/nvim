@@ -4,25 +4,9 @@ local M = {}
 -- tools/mason.lua because Mason installs executables while vim.lsp enables
 -- editor integrations.
 M.servers = {
-    "rust_analyzer",
-    "bashls",
-    "docker_compose_language_service",
-    "dockerls",
-    "emmylua_ls",
-    "gopls",
-    "golangci_lint_ls",
-    "jdtls",
-    "omnisharp",
-    "pylsp",
-    "ts_ls",
-    "html",
-    "svelte",
-    "taplo",
-    "yamlls",
-    "tinymist",
-    "marksman",
-    "jsonls",
-    "clangd",
+    "rust_analyzer", "bashls", "docker_compose_language_service", "dockerls", "emmylua_ls", "gopls", "golangci_lint_ls",
+    "jdtls", "omnisharp", "pylsp", "ts_ls", "html", "svelte", "taplo", "yamlls", "tinymist", "marksman", "jsonls",
+    "clangd"
 }
 
 local function normalize(path)
@@ -38,14 +22,22 @@ M.configs = {
         settings = {
             ["rust-analyzer"] = {
                 check = {
-                    command = "clippy",
-                },
-            },
+                    command = "clippy"
+                }
+            }
+        }
+    },
+
+    clangd = {
+        cmd = {
+            "clangd",
+            "--background-index",
+            "--clang-tidy",
         },
     },
 
     emmylua_ls = {
-        on_init = function(client)
+        on_init = function (client)
             local workspace = client.workspace_folders and client.workspace_folders[1]
             if not workspace then
                 return
@@ -67,11 +59,11 @@ M.configs = {
                 emmylua = {
                     runtime = { version = "LuaJIT" },
                     diagnostics = { globals = { "vim" } },
-                    workspace = { library = library },
-                },
+                    workspace = { library = library }
+                }
             })
-        end,
-    },
+        end
+    }
 }
 
 return M
