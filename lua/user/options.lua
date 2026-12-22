@@ -1,13 +1,12 @@
 local opt = vim.opt
 local g = vim.g
-local o = vim.o
 
 -- ============================================================================
 -- LEADER AND BASIC SETUP
 -- ============================================================================
 
--- Disable netrw; Oil owns filesystem editing and Snacks owns fuzzy discovery.
-g.loaded_netrwPlugin = 1
+-- Neovim 0.13: Oil owns directory buffers instead of the builtin dir plugin.
+g.loaded_nvim_dir_plugin = true
 
 -- Disable unused providers for faster startup.
 local disabled_providers = { "node", "perl", "python3", "ruby" }
@@ -29,10 +28,8 @@ opt.showmode = false
 
 opt.termguicolors = true
 opt.winborder = "rounded"
-opt.laststatus = 3
 
-o.wrap = true
-o.linebreak = true
+opt.linebreak = true
 opt.breakindent = true
 
 opt.splitbelow = true
@@ -50,18 +47,14 @@ opt.whichwrap:append("<>[]hl")
 -- INDENTATION AND TABS
 -- ============================================================================
 
-opt.expandtab = false
 opt.tabstop = 4
 opt.shiftwidth = 4
-opt.smartindent = true
-opt.smarttab = true
 
 -- ============================================================================
 -- SEARCH SETTINGS
 -- ============================================================================
 
 opt.hlsearch = false
-opt.incsearch = true
 opt.ignorecase = true
 opt.smartcase = true
 
@@ -70,16 +63,15 @@ opt.smartcase = true
 -- ============================================================================
 
 opt.swapfile = false
-opt.backup = false
 opt.undofile = true
 
-local undo_dir = vim.fn.expand("~/.vim/undodir")
-vim.fn.mkdir(undo_dir, "p")
-opt.undodir = undo_dir
+if vim.env.SSH_CONNECTION then
+    g.clipboard = "osc52"
+end
 
 opt.clipboard = "unnamedplus"
+
 opt.mouse = "a"
-opt.spelllang = { "en" }
 
 -- ============================================================================
 -- PERFORMANCE AND TIMING
@@ -88,17 +80,16 @@ opt.spelllang = { "en" }
 -- 250 ms keeps CursorHold-based plugins responsive without making them run
 -- unnecessarily often while typing/navigation is active.
 opt.updatetime = 250
-opt.timeout = true
-opt.timeoutlen = 100
+-- Keep existing short/long leader aliases usable with Which-key.
+opt.timeoutlen = 500
 
 -- ============================================================================
 -- FOLDING
 -- ============================================================================
 
-o.foldcolumn = "1"
-o.foldlevel = 99
-o.foldlevelstart = 99
-o.foldenable = true
+opt.foldcolumn = "1"
+opt.foldlevel = 99
+opt.foldlevelstart = 99
 
 -- ============================================================================
 -- AUTOCOMMANDS
@@ -106,12 +97,19 @@ o.foldenable = true
 
 local augroup = vim.api.nvim_create_augroup("OptionsConfig", { clear = true })
 
--- Disable auto-commenting on new lines.
-vim.api.nvim_create_autocmd("BufEnter", {
+-- Disable automatic comment continuation, including after ftplugin defaults.
+opt.formatoptions:remove({ "c", "r", "o" })
+vim.api.nvim_create_autocmd("FileType", {
     group = augroup,
-    desc = "Disable auto-commenting",
-    callback = function()
-        vim.opt_local.formatoptions:remove({ "c", "r", "o" })
+    desc = "Disable auto-commenting after ftplugins",
+    callback = function(event)
+        vim.schedule(function()
+            if vim.api.nvim_buf_is_valid(event.buf) and vim.api.nvim_buf_is_loaded(event.buf) then
+                vim.api.nvim_buf_call(event.buf, function()
+                    vim.opt_local.formatoptions:remove({ "c", "r", "o" })
+                end)
+            end
+        end)
     end,
 })
 

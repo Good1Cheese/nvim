@@ -21,16 +21,11 @@ return {
             desc = "Previous TODO comment",
         },
         {
-            "<leader>st",
+            "<leader>xt",
             function()
                 Snacks.picker.todo_comments()
             end,
             desc = "TODO comments",
-        },
-        {
-            "<leader>xt",
-            "<cmd>Trouble todo toggle<cr>",
-            desc = "TODOs (Trouble)",
         },
     },
 }

@@ -82,7 +82,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
     group = augroup,
     desc = "Highlight yanked text",
     callback = function()
-        vim.highlight.on_yank({ timeout = 200 })
+        vim.hl.hl_op({ timeout = 200 })
     end,
 })
 
@@ -103,7 +103,7 @@ vim.api.nvim_create_autocmd("FileType", {
     pattern = { "help", "man", "qf", "lspinfo" },
     callback = function(event)
         vim.keymap.set("n", "q", "<Cmd>quit<CR>", {
-            buffer = event.buf,
+            buf = event.buf,
             silent = true,
             desc = "Quick quit"
         })

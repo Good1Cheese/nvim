@@ -1,6 +1,6 @@
 # Neovim configuration
 
-Personal Neovim configuration targeting **Neovim 0.12.x**, built around native LSP APIs, `lazy.nvim`, the rewritten `nvim-treesitter` main branch, Blink completion, Snacks for general UI/discovery, Oil for filesystem editing, and a deliberately small set of focused plugins.
+Personal Neovim configuration targeting **Neovim 0.13.x**, built around native LSP APIs, `lazy.nvim`, the rewritten `nvim-treesitter` main branch, Blink completion, Snacks for general UI/discovery, Oil for filesystem editing, and a deliberately small set of focused plugins.
 
 The configuration follows one rule wherever practical: **use Neovim core or an already-installed platform plugin before adding another single-purpose plugin**.
 
@@ -8,7 +8,7 @@ The configuration follows one rule wherever practical: **use Neovim core or an a
 
 ### Required
 
-- **Neovim 0.12.x or newer**.
+- **Neovim 0.13.x or newer**.
 - `git`, `curl`, `tar`, `gzip`, and `unzip`.
 - A C/C++ compiler toolchain.
 - `tree-sitter` CLI **0.26.1+**, preferably from the system package manager.
@@ -20,7 +20,6 @@ The configuration follows one rule wherever practical: **use Neovim core or an a
 - `wl-copy`/`wl-paste` on Wayland or another Neovim clipboard provider.
 - `lazygit` for `<leader>L`.
 - `zsh` for the configured Snacks terminal.
-- `jupytext` for editing `.ipynb` files through `jupytext.nvim`.
 - `silicon` for code screenshots.
 - Language runtimes for the languages you actually use. Mason installs editor tooling; it does not replace a JDK, .NET SDK, Go, Rust, Node.js, Python, etc.
 
@@ -36,7 +35,8 @@ nvim
 After the first plugin bootstrap, run:
 
 ```vim
-:Lazy sync
+:Lazy install
+:Lazy clean
 :MasonInstallAll
 :TSInstallAll
 :checkhealth
@@ -130,11 +130,11 @@ Intentional eager exceptions include:
 
 - `nvim-treesitter`, because the rewritten main branch does not support plugin-manager lazy-loading.
 - `oil.nvim`, because it owns directory buffers and needs to be available before directory editing begins.
-- `jupytext.nvim`, because it must register notebook read handling before an `.ipynb` buffer is opened.
+- `mini.icons`, because it supplies the shared icon API and its compatibility layer before consumers load.
 - Mason, so its registry APIs and bootstrap commands are always available.
 - Snacks, because several UI and integration modules are shared across the config.
 
-Harpoon2 is key-triggered and therefore remains genuinely lazy. It is kept for the small working-set workflow and its split/tab actions from the quick menu.
+Warp is key/command-triggered, Differ is command-triggered, and Celeste Comment loads when editing a file (or on `VeryLazy` for a new empty session). Lazy-loading remains the responsibility of `lazy.nvim`.
 
 ## LSP
 
@@ -187,7 +187,7 @@ Current Blink-specific choices include:
 - automatic documentation with a small delay rather than opening it on every selection immediately;
 - LSP signature help;
 - `label_description` in the completion menu, useful for module/import context;
-- file icons for path completion through the already-installed devicons plugin.
+- file icons for path completion through the native `mini.icons` API. A single compatibility layer lets other consumers use the devicons API without installing a second icon provider.
 
 ## File discovery and filesystem editing
 
@@ -196,8 +196,8 @@ The normal fuzzy-discovery workflow is **Snacks picker**:
 - `<leader>f` — files;
 - `<leader>s` — live grep;
 - `<leader>S` — resume the previous picker;
-- `<leader>sd` — diagnostics;
-- `<leader>sD` — current-buffer diagnostics;
+- `<leader>xx` — diagnostics;
+- `<leader>xX` — current-buffer diagnostics;
 - `<leader>u` — undo history.
 
 The standalone Telescope config has been removed.
@@ -216,19 +216,26 @@ Useful Oil mappings include:
 - `g.` — toggle hidden files;
 - `g\\` — toggle trash view.
 
-`oil-lsp-diagnostics.nvim` remains as an Oil dependency. `oil-git.nvim` was removed because its uncached Git-status refresh runs whenever Oil opens a directory and can make directory transitions visibly stall in repositories. Gitsigns and Diffview still provide the normal Git workflow, while Oil navigation no longer waits on directory-level Git decoration. Snacks receives Oil rename/move events so attached LSP clients can be notified about file renames.
+`oil-lsp-diagnostics.nvim` remains as an Oil dependency. `oil-git.nvim` was removed because its uncached Git-status refresh runs whenever Oil opens a directory and can make directory transitions visibly stall in repositories. Gitsigns and Differ still provide the normal Git workflow, while Oil navigation no longer waits on directory-level Git decoration. Snacks receives Oil rename/move events so attached LSP clients can be notified about file renames.
 
-## Working-set navigation: Harpoon2
+## Working-set navigation: Warp
 
-The config uses **Harpoon2** for a deliberately small working set of files. It is lazy-loaded from its keymaps and keeps the previous muscle memory:
+`warp.nvim` provides persistent project-local file bookmarks and is loaded only when its keys or commands are used.
 
 | Mapping | Action |
 | --- | --- |
-| `<A-d>` | Toggle Harpoon quick menu |
-| `<A-e>` | Add the current file |
-| `<A-1>` … `<A-4>` | Jump directly to Harpoon slot 1 … 4 |
+| `<A-d>` | Toggle Warp list |
+| `<A-e>` | Add current file |
+| `<A-1>` … `<A-4>` | Jump to slot 1 … 4 |
+| `l` / `<CR>` (list) | Open selected item |
+| `<C-v>` / `<C-w>v` (list) | Open in vertical split |
+| `<C-x>` / `<C-w>s` (list) | Open in horizontal split |
+| `<C-t>` (list) | Open in new tab (small local adapter using Warp's public API) |
+| `<C-k>` / `<C-j>` (list) | Reorder |
+| `dd` (list) | Remove selected item |
+| `g?` (list) | List help |
 
-Inside the Harpoon menu, `l` opens the selected item, `<C-v>` opens it in a vertical split, `<C-x>` in a horizontal split, and `<C-t>` in a new tab. Plenary remains a Harpoon dependency.
+Warp uses its own persistence format. Existing Harpoon bookmarks are not automatically imported; add files to Warp once for each working set.
 
 ## Terminal
 
@@ -248,55 +255,53 @@ Neither ToggleTerm nor this Snacks setup persists the shell process across Neovi
 
 ## Comments
 
-`Comment.nvim` is **kept intentionally** for now.
+`celeste3z/celeste_comment.nvim` supplies linewise and blockwise operators, Tree-sitter-aware comment resolution, cursor tracking and native multicursor support. It replaces the former two-plugin commenting stack.
 
-Neovim 0.12 already provides native `gc`, `gcc`, Visual `gc`, dot-repeat-compatible line commenting, and Tree-sitter-aware comment strings for injected languages. That means Comment.nvim is no longer necessary merely to obtain basic line commenting.
+- `<A-/>` toggles line comments in Normal, Visual and Insert modes.
+- `gc{motion}`, `gcc`, Visual `gc` — line comments.
+- `gb{motion}`, `gbc`, Visual `gb` — block comments.
+- `gco`, `gcO`, `gcA` — insert a comment below, above, or at end of line.
 
-However, the existing plugin setup still provides features not fully mirrored by the built-in mappings:
-
-- blockwise `gb` / `gbc` commenting;
-- `gco`, `gcO`, and `gcA` comment insertion helpers;
-- Comment.nvim's block/line operator behavior and count support;
-- the TSX/JSX `nvim-ts-context-commentstring` pre-hook;
-- the custom `<A-/>` line-comment workflow.
-
-For that reason this plugin is kept. If those extra mappings turn out to be unused, Comment.nvim and `nvim-ts-context-commentstring` become good candidates for a later removal, with `<A-/>` mapped to native commenting instead.
+Neovim's filetype comment settings are left intact for other consumers. Test mixed-language buffers such as JSX/TSX and the 0.13 multicursor workflow on first use.
 
 ## Symbols, diagnostics, and code actions
 
-`outline.nvim` has been removed because **Trouble already provides the symbols view**.
+Snacks picker now owns the searchable diagnostics, symbol, LSP-location and quickfix interfaces. Dropbar still provides contextual navigation in the winbar.
 
-- `<leader>a` — Trouble symbols view (replaces Outline);
-- `<leader>cs` — Trouble symbols view;
-- `<leader>cl` — Trouble LSP view;
-- `<leader>xx` — diagnostics;
-- `<leader>xX` — current-buffer diagnostics;
-- `<leader>xL` — location list;
+- `<leader>a` — document symbols in a right-hand picker.
+- `<leader>xs` — document symbols (same picker).
+- `<leader>xl` — combined LSP locations (definitions, references, implementations, type definitions and declarations).
+- `<leader>xx` — workspace diagnostics.
+- `<leader>xX` — current-buffer diagnostics.
+- `<leader>xL` — location list.
 - `<leader>xQ` — quickfix list.
+- `<leader>xt` — TODO comments.
 
-`actions-preview.nvim` remains for the dedicated code-action preview workflow. Native `vim.lsp.buf.code_action()` is already available through `<F4>` / `gra`, but the plugin is intentionally kept because it previews the edits produced by an action before it is applied. Upstream was updated specifically for Neovim 0.12 in 2026, so this is not legacy compatibility baggage.
+These are searchable pickers, not persistent diagnostic panels. Native `:copen` and `:lopen` remain available for persistent lists.
 
-## Utility plugins after the second minimalism pass
+`actions-preview.nvim` remains for the dedicated code-action preview workflow. Native `vim.lsp.buf.code_action()` is also available through `<F4>` / `gra`. Native `grr` is the references mapping; the old shorter `gr` override has been removed so the `gr*` family can work without a competing short mapping.
+
+## Utility plugins
 
 The utility layer is intentionally evaluated by **capability**, not by raw plugin count.
 
 ### Removed or absorbed by core / existing plugins
 
-- `fidget.nvim` was removed. Lualine now combines Neovim 0.12 generic progress via `vim.ui.progress_status()` with LSP work-done progress via `vim.lsp.status()`, and refreshes on both `Progress` and `LspProgress`. This keeps progress visible without a separate progress UI plugin.
+- `fidget.nvim` was removed. Lualine now combines Neovim generic progress via `vim.ui.progress_status()` with LSP work-done progress via `vim.lsp.status()`, and refreshes on both `Progress` and `LspProgress`. This keeps progress visible without a separate progress UI plugin.
 - `cyberdream.nvim` is intentionally kept. Ayu remains the active editor colorscheme, while Lualine uses its Cyberdream theme; Cyberdream is also available for quick manual colorscheme switching.
 - `which-key.nvim` no longer owns ordinary mappings. Each mapping now lives with the plugin or core module that implements it. Which-key remains only as a discoverability UI and for group metadata. Removing Which-key later will therefore not remove editor functionality.
-- Floating-window border style is now centralized with Neovim 0.12 `winborder = "rounded"`. Mason and Oil inherit it instead of carrying duplicate border settings.
+- Floating-window border style is now centralized with Neovim `winborder = "rounded"`. Mason and Oil inherit it instead of carrying duplicate border settings.
 
 ### Kept intentionally
 
 - `nvim-autopairs` stays because Neovim/Blink snippet support does not provide general delimiter pairing while typing. Its config is now just `opts = {}` because the old explicit exclusions match current upstream defaults.
 - `guess-indent.nvim` stays because built-in EditorConfig only helps when a project has an EditorConfig file. Guess-indent handles arbitrary existing files. It now loads on `BufReadPre` / `BufNewFile`, rather than `VeryLazy`, so a file passed directly to `nvim file` is not missed. The previous option table was removed because it duplicated upstream defaults exactly.
-- `vim-illuminate` stays. It provides reference navigation plus LSP/Tree-sitter/regex fallback. Its current upstream includes a 2026 fix for the rewritten Tree-sitter main branch. `Snacks.words` was considered, but it only targets LSP references and currently has a known Neovim-0.12 redraw issue reported upstream, so replacing Illuminate would be a behavioral regression rather than a clean simplification. Its denylist now preserves upstream defaults and adds Oil, and custom highlight colors are restored after `:colorscheme` changes.
+- `Snacks.words` owns LSP document-reference highlighting and navigation. `]]` / `[[` jump between highlighted references when supported and otherwise use native section motions. Buffer-local filetype mappings take precedence; the previous Tree-sitter/regex fallback is intentionally not reimplemented.
 - `gx.nvim` stays because it provides more than Neovim's native `gx`: GitHub issue resolution, package/dependency handlers, Go-package handling, and web-search fallback. The obsolete `vim.g.netrw_nogx` setting was removed because modern Neovim owns native `gx` rather than netrw.
 - `dropbar.nvim` stays because Neovim has a winbar primitive but no native breadcrumb/symbol-context UI comparable to Dropbar.
 - `oil.nvim` stays, but its setup now contains only real deviations from upstream defaults; copied defaults for columns, cursor constraints, standard keymaps, natural sorting, and popup borders were removed. `oil-git.nvim` was removed after tracing a directory-navigation delay to its uncached Git-status refresh.
-- `todo-comments.nvim` stays because it adds syntax highlighting and structured TODO discovery rather than just grep. It is now connected to the existing UI stack with `]t` / `[t`, `<leader>st` via Snacks picker, and `<leader>xt` via Trouble.
-- `lualine.nvim` stays because replacing branch/diff/diagnostic components with a hand-written statusline would trade one maintained plugin for more custom statusline code.
+- `todo-comments.nvim` stays because it adds syntax highlighting and structured TODO discovery rather than just grep. It is now connected to the existing UI stack with `]t` / `[t`, `<leader>xt` via Snacks picker. Its Plenary dependency remains intentional.
+- `lualine.nvim` stays because replacing branch/diff/diagnostic components with a hand-written statusline would trade one maintained plugin for more custom statusline code. `globalstatus = true` gives Lualine sole ownership of the global statusline; the palette remains Cyberdream while the editor uses Ayu.
 - `which-key.nvim` stays for key discovery, but is no longer a dependency of the keymap architecture.
 
 `bg.nvim` is also kept, but its spec now points at the canonical `typicode/bg.nvim` repository rather than the older repository path.
@@ -304,10 +309,21 @@ The utility layer is intentionally evaluated by **capability**, not by raw plugi
 ## Git
 
 - `gitsigns.nvim` stays for inline hunks and lightweight buffer-local Git operations.
-- `diffview.nvim` stays for repository-scale diffs and history workflows.
+- `undont/differ.nvim` provides repository-scale diff, history and merge tools. It is lazy-loaded by `:Differ` and uses a stacked, wrapped diff with an eight-line file panel at the bottom, plus a bottom history panel.
 - Snacks provides `<leader>L` for Lazygit.
 
-These are complementary rather than duplicate interfaces.
+| Command / key | Action |
+| --- | --- |
+| `:Differ` | HEAD versus working tree |
+| `:Differ log` | File history |
+| `:Differ mergetool [path]` | Resolve conflicts |
+| `dl` | Toggle stacked/split diff |
+| `dd` | Toggle file panel |
+| `]x` / `[x` | Next/previous conflict in merge tool |
+| `]f` / `[f` | Next/previous file |
+| `g?` | Local keymap help |
+
+The merge tool has its own layout, independent of the stacked diff setting. The optional GitHub PR sidecar is not built or configured by this setup. Test conflict resolution in a throwaway repository before relying on it in a real merge.
 
 ## Selected keymaps
 
@@ -319,22 +335,25 @@ Mappings are defined next to the feature that owns them (plugin spec or `lua/use
 | `<leader>f` | Snacks files |
 | `<leader>s` | Snacks live grep |
 | `<leader>S` | Resume Snacks picker |
-| `<leader>sd` | Workspace diagnostics picker |
-| `<leader>sD` | Buffer diagnostics picker |
-| `<leader>st` | TODO comments in Snacks picker |
-| `<leader>xt` | TODO comments in Trouble |
+| `<leader>xx` | Workspace diagnostics picker |
+| `<leader>xX` | Buffer diagnostics picker |
+| `<leader>xt` | TODO comments in Snacks picker |
 | `]t` / `[t` | Next / previous TODO comment |
-| `]]` / `[[` | Next / previous illuminated reference |
+| `]]` / `[[` | Next / previous LSP reference (native section motion without LSP support) |
 | `<leader>c` | Save and run current file |
 | `<leader>C` | Close Code Runner terminal |
 | `<leader>l` | Code actions preview |
-| `<leader>a` | Trouble symbols |
+| `<leader>a` / `<leader>xs` | Snacks document symbols |
+| `<leader>xl` | Combined LSP locations |
+| `<leader>xL` / `<leader>xQ` | Location / quickfix list picker |
+| `grr` | Native LSP references |
+| `<A-/>` | Toggle line comments |
 | `<leader>t` | Persistent Snacks zsh terminal |
 | `<leader>L` | Lazygit |
 | `<leader>9s` | Sudo-write current buffer |
-| `<A-d>` | Harpoon quick menu |
-| `<A-e>` | Add current file to Harpoon |
-| `<A-1>` … `<A-4>` | Harpoon direct slots |
+| `<A-d>` | Warp quick menu |
+| `<A-e>` | Add current file to Warp |
+| `<A-1>` … `<A-4>` | Warp direct slots |
 
 The config also defines `langmap` so normal-mode commands continue to work while a Russian keyboard layout is active.
 
@@ -343,12 +362,6 @@ The config also defines `langmap` so normal-mode commands continue to work while
 `:Suw` writes the current buffer through `sudo dd`.
 
 The sudo password is sent to the child process through stdin and is not embedded in `sh -c` or command-line arguments. The temporary file is cleaned up on success and on an empty-password abort.
-
-## Jupyter notebooks
-
-`jupytext.nvim` converts `.ipynb` buffers to a text representation through the external `jupytext` CLI.
-
-Gitsigns is deliberately disabled for `.ipynb` buffers because Jupytext transforms notebook contents during read/write and the two workflows do not combine cleanly on notebook buffers.
 
 ## AI
 
@@ -361,51 +374,41 @@ The previous Avante/Minuet-related specs and their optional UI/provider dependen
 Some specs exist only when a local dependency is available:
 
 - `Arduino-Nvim` — loaded from `~/Personal/arduino/Arduino-Nvim` for the `arduino` filetype. It currently declares Telescope as a dependency.
-- `cdw-relay.nvim` — loaded from `~/Personal/cdw/cdw-relay.nvim` when that directory exists.
+- `cdw-relay.nvim` — loaded from `~/Projects/mine/cdw/cdw-relay.nvim` when that directory exists.
 - `esp32.nvim` — enabled only when `NVIM_ESP32=1`.
 
 They are not required for the rest of the configuration to start.
 
 ## Compatibility and maintenance notes
 
-This configuration was audited against current plugin APIs on **2026-08-31** with Neovim **0.12.x** as the target.
+The 0.13 revision preserves the native LSP and Tree-sitter architecture, the Mason/Tree-sitter installation commands, Blink v1, user snippets, the two themes, Code Runner, custom `:Suw`, local plugins, Which-key, scrolling animation, statuscolumn and Oil diagnostics.
 
-Notable decisions:
+Notable changes:
 
-- native `vim.lsp.config` / `vim.lsp.enable` instead of legacy lspconfig setup calls;
-- a deliberately plain Mason package list instead of language profiles or a `mason-lspconfig.nvim` translation layer;
-- no `vim.deprecate` monkey-patch;
-- diagnostics configured through `vim.diagnostic.config()`;
-- current Snacks/Oil rename event shape;
-- current `nvim-silicon` Lua module name;
-- Diffview's maintained repository while preserving the local lazy/lock name;
-- Which-key on its recommended `VeryLazy` event, with actual mappings owned by their feature modules instead of Which-key;
-- native Neovim 0.12 `vim.ui.progress_status()` + `vim.lsp.status()` progress in Lualine instead of Fidget;
-- Lualine using the Cyberdream theme while Ayu remains the active editor colorscheme;
-- canonical `typicode/bg.nvim` repository;
-- global Neovim `winborder` used as the default floating-window border instead of repeating rounded-border config;
-- Oil config reduced to local behavior overrides instead of a snapshot of upstream defaults;
-- Blink kept on stable v1.x;
-- Harpoon2 kept as the explicit working-set navigator;
-- no standalone Telescope workflow, ToggleTerm, Outline, LuaSnip, `lspkind.nvim`, Avante, Minuet, or Fidget in the main workflow.
+- `vim.hl.hl_op()` for yank highlighting; `buf` for buffer-local keymaps; buffer `channel` for terminal job IDs.
+- Neovim 0.13's built-in directory browser is disabled in favor of Oil.
+- Redundant default options and global `smartindent` removed; filetype indentation and Guess-indent are retained.
+- Persistent undo uses Neovim's default XDG state directory. To retain old undo history, copy the files from `~/.vim/undodir/` into `stdpath("state") .. "/undo"` on your own machine before deleting the old directory.
+- Save mappings report write errors instead of suppressing them.
+- Diagnostic/list keys are grouped under `<leader>x`; the direct grep and Code Runner mappings remain unchanged. The native `gr*` LSP prefix is no longer shadowed by `gr`. Former `<leader>sd`, `sD`, `st`, `cs`, and `cl` actions are now under `<leader>xx`, `xX`, `xt`, `xs`, and `xl`, respectively; use `grr` for references.
+- `timeoutlen = 500` gives the remaining intentional short/long prefix combinations (such as the outline and optional Arduino mappings) more time.
+- Both Ayu and Cyberdream stay installed; `globalstatus = true` is owned by Lualine.
+- The active Snacks modules, including `scroll` and `statuscolumn`, stay enabled. The Oil diagnostic integration is retained as well.
+- `mini.icons` is the only installed icon provider, with a compatibility mock for plugins using the devicons module.
+- `lazy.nvim` remains in charge of loading and locking plugins; `vim.pack` is not used.
 
-### Intentional non-migrations
+The existing commits of retained plugins are preserved in `lazy-lock.json`. The four new dependencies are not assigned fabricated commit hashes: Lazy installs them and records their resolved commits during the first install. No global update of retained dependencies is part of this migration. Use `:Lazy update` separately if you want to update all pinned plugins.
 
-Some choices are current but are not the smallest theoretically possible setup:
-
-- `lazy.nvim` remains the package/lazy-loading orchestrator instead of moving to `vim.pack` in the same pass.
-- Mason remains the external-tool installer instead of moving every tool to the system package manager. Its bootstrap remains a direct package list on purpose.
-- Comment.nvim remains because its blockwise and extra comment workflows are still potentially useful.
-- `ts_ls`, `pylsp`, `omnisharp`, and other configured LSP servers remain valid configurations; replacing language servers is a tooling preference, not an API maintenance requirement.
+This revision was statically checked against the 0.13 help and upstream plugin docs, but not launched in Neovim 0.13. Local plugins are conditional and their source is not included in this archive.
 
 ## `:checkhealth` notes
 
 Not every warning is a configuration bug:
 
 - Mason may report missing language runtimes needed only for languages you actually use.
-- Diffview may report missing optional VCS executables such as Mercurial, Perforce, or Jujutsu when Git itself is available.
+- Differ's optional PR sidecar is not needed for local diff and merge workflows.
 - Snacks image health can report missing Kitty/WezTerm/Ghostty graphics support even when the image module is disabled.
-- Which-key can report prefix overlaps for operators or Comment.nvim mappings as informational warnings.
+- Which-key can report prefix overlaps for operators, Celeste Comment mappings, or the optional Arduino mappings as informational warnings.
 
 After changing the plugin graph, run:
 
@@ -417,3 +420,12 @@ After changing the plugin graph, run:
 ```
 
 For tool bootstrap failures, run `:MasonInstallAll` and `:TSInstallAll`, restart Neovim, then run `:checkhealth` again.
+
+### First-run smoke test
+
+1. Run `:Lazy install`, then `:Lazy clean`, and restart; check the four newly installed plugins and commit entries.
+2. Open a file with an LSP server attached and try `]]`, `[[`, `<leader>xs`, `<leader>xl`, `<leader>xx`, and `<leader>xt`.
+3. Try `<A-/>` in all three modes and `gbc` in a language with block comments; check native multicursor separately.
+4. Add two files with `<A-e>`, open the list with `<A-d>`, reorder them, and try slots, splits and the tab mapping. Restart and check persistence.
+5. In a disposable Git repository, open `:Differ`, test `:Differ mergetool`, verify the result and Git index, and ensure the bottom panel fits your terminal.
+6. Check Blink path icons, Oil diagnostic decorations, Lualine in multiple splits, and Snacks terminal reuse. Run `:checkhealth vim.deprecated` after using lazy-loaded features, not only after startup.

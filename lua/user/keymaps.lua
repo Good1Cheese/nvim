@@ -60,12 +60,12 @@ map("n", "<C-2>", "i<CR><Esc>k", opts)
 -- SAVE OPERATIONS
 -- ============================================================================
 -- Save current file
-map({ "n", "v" }, "<C-s>", "<Cmd>silent! write<CR>", opts)
-map({ "n", "v" }, "<C-S-s>", "<Cmd>silent! write<CR>", opts)
+map({ "n", "v" }, "<C-s>", "<Cmd>silent write<CR>", opts)
+map({ "n", "v" }, "<C-S-s>", "<Cmd>silent write<CR>", opts)
 
 -- Save all files from insert mode
-map("i", "<C-s>", "<Esc><Cmd>silent! wall<CR>", opts)
-map("i", "<C-S-s>", "<Esc><Cmd>silent! wall<CR>", opts)
+map("i", "<C-s>", "<Esc><Cmd>silent wall<CR>", opts)
+map("i", "<C-S-s>", "<Esc><Cmd>silent wall<CR>", opts)
 
 -- ============================================================================
 -- CLIPBOARD OPERATIONS

@@ -16,6 +16,7 @@ return {
         which_key.setup(opts)
         which_key.add({
             { "<leader>9", group = "Stuff" },
+            { "<leader>x", group = "Diagnostics / lists" },
         })
     end,
 }

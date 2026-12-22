@@ -10,6 +10,7 @@ return {
     lazy = false,
     dependencies = {
         "rafamadriz/friendly-snippets",
+        "nvim-mini/mini.icons",
     },
     opts = {
         keymap = {
@@ -63,7 +64,7 @@ return {
                         kind_icon = {
                             text = function(ctx)
                                 if ctx.source_name == "Path" then
-                                    local icon = require("nvim-web-devicons").get_icon(ctx.label)
+                                    local icon = require("mini.icons").get("file", ctx.label)
                                     if icon then
                                         return icon .. ctx.icon_gap
                                     end
@@ -72,7 +73,7 @@ return {
                             end,
                             highlight = function(ctx)
                                 if ctx.source_name == "Path" then
-                                    local _, hl = require("nvim-web-devicons").get_icon(ctx.label)
+                                    local _, hl = require("mini.icons").get("file", ctx.label)
                                     if hl then
                                         return hl
                                     end

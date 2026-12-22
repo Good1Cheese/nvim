@@ -3,7 +3,7 @@ local M = {}
 local function on_attach(bufnr)
     local function nmap(keys, action, desc)
         vim.keymap.set("n", keys, action, {
-            buffer = bufnr,
+            buf = bufnr,
             desc = "LSP: " .. desc,
         })
     end
@@ -15,7 +15,7 @@ local function on_attach(bufnr)
     nmap("gD", vim.lsp.buf.declaration, "Goto Declaration")
     nmap("gi", vim.lsp.buf.implementation, "Goto Implementation")
     nmap("go", vim.lsp.buf.type_definition, "Goto Type Definition")
-    nmap("gr", vim.lsp.buf.references, "References")
+    -- Native grr keeps the gr* LSP prefix free of a shorter competing map.
     nmap("gs", vim.lsp.buf.signature_help, "Signature Help")
     nmap("<F2>", vim.lsp.buf.rename, "Rename")
     nmap("<F4>", vim.lsp.buf.code_action, "Code Action")

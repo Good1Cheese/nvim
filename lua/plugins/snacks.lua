@@ -1,12 +1,21 @@
 local main_terminal
 
+local function jump_reference(direction, fallback)
+    if Snacks.words.is_enabled() then
+        Snacks.words.jump(direction * vim.v.count1)
+        return
+    end
+    -- Keep native section motions in buffers without document highlights.
+    vim.cmd.normal({ tostring(vim.v.count1) .. fallback, bang = true })
+end
+
 local function terminal_running(term)
     if not term or not term:buf_valid() then
         return false
     end
 
-    local job_id = vim.b[term.buf].terminal_job_id
-    if not job_id then
+    local job_id = vim.bo[term.buf].channel
+    if job_id <= 0 then
         return false
     end
 
@@ -27,6 +36,7 @@ end
 return {
     "folke/snacks.nvim",
     priority = 1000,
+    dependencies = { "nvim-mini/mini.icons" },
     lazy = false,
 
     opts = {
@@ -42,6 +52,13 @@ return {
         scope = { enabled = true },
         scroll = { enabled = true },
         statuscolumn = { enabled = true },
+        words = {
+            enabled = true,
+            filter = function(buf)
+                return vim.bo[buf].buftype == "" and vim.bo[buf].filetype ~= "oil"
+                    and vim.g.snacks_words ~= false and vim.b[buf].snacks_words ~= false
+            end,
+        },
         terminal = {
             shell = { "zsh" },
             win = {
@@ -68,8 +85,22 @@ return {
         { "<leader>s",  function() Snacks.picker.grep() end,               desc = "Live grep" },
         { "<leader>S",  function() Snacks.picker.resume() end,             desc = "Resume picker" },
         { "<leader>n",  function() Snacks.picker.notifications() end,      desc = "Notification History" },
-        { "<leader>sd", function() Snacks.picker.diagnostics() end,        desc = "Diagnostics" },
-        { "<leader>sD", function() Snacks.picker.diagnostics_buffer() end, desc = "Buffer Diagnostics" },
+        { "<leader>xx", function() Snacks.picker.diagnostics() end,        desc = "Diagnostics" },
+        { "<leader>xX", function() Snacks.picker.diagnostics_buffer() end, desc = "Buffer Diagnostics" },
+        { "<leader>a",  function() Snacks.picker.lsp_symbols({ layout = "right" }) end, desc = "Code outline" },
+        { "<leader>xs", function() Snacks.picker.lsp_symbols({ layout = "right" }) end, desc = "Symbols" },
+        { "<leader>xl", function()
+            Snacks.picker.pick({
+                title = "LSP locations",
+                multi = { "lsp_definitions", "lsp_references", "lsp_implementations", "lsp_type_definitions", "lsp_declarations" },
+                format = "file",
+                auto_confirm = false,
+            })
+        end, desc = "LSP locations" },
+        { "<leader>xL", function() Snacks.picker.loclist() end, desc = "Location list" },
+        { "<leader>xQ", function() Snacks.picker.qflist() end, desc = "Quickfix list" },
+        { "]]", function() jump_reference(1, "]]") end, desc = "Next reference / section" },
+        { "[[", function() jump_reference(-1, "[[") end, desc = "Previous reference / section" },
         { "<leader>u",  function() Snacks.picker.undo() end,               desc = "Undo History" },
         { "<leader>t",  toggle_main_terminal,                              desc = "Terminal" },
         { "<leader>9c", function() Snacks.picker.colorschemes() end,       desc = "Colorschemes" },

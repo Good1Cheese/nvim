@@ -16,16 +16,18 @@ end
 
 return {
     "nvim-lualine/lualine.nvim",
-    event = { "BufReadPre", "BufNewFile" },
+    event = { "BufReadPre", "BufNewFile", "VeryLazy" },
+    dependencies = { "nvim-mini/mini.icons", "scottmckendry/cyberdream.nvim" },
     config = function()
         require("lualine").setup({
             options = {
                 theme = "cyberdream",
+                globalstatus = true,
                 icons_enabled = true,
                 component_separators = "|",
                 section_separators = "",
                 disabled_filetypes = {
-                    statusline = { "neo-tree", "", "snacks_terminal" },
+                    statusline = { "", "snacks_terminal" },
                 },
             },
             sections = {
